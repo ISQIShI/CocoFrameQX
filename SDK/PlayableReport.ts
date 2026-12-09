@@ -110,8 +110,8 @@ export class PlayableReport extends Component {
         if (this.isCTAClicked)
             return;
         this.isCTAClicked = true;
-        PlayableSDK.trackCustomEvent('CTA_CLICKED', { progress: 100 })
-        console.log("CTA_CLICKED");
+        PlayableSDK.trackCustomEvent('CLICK_CTA', { progress: 100 })
+        console.log("CLICK_CTA");
     }
 }
 

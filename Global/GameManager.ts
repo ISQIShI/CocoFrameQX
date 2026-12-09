@@ -4,6 +4,7 @@ import { AudioManager } from '../Other/AudioManager';
 import { CocosAudioRuntime } from '../Other/CocosAudioRuntime';
 import { PlayableSDK } from '../SDK/PlayableSDK';
 import { ComponentSingletonBase } from '../Singleton/ComponentSingletonBase';
+import { PlayableReport } from '../SDK/PlayableReport';
 
 const { ccclass, disallowMultiple, property } = _decorator;
 
@@ -75,6 +76,7 @@ export class GameManager extends ComponentSingletonBase {
             this.disposeAudio();
             this._gameEndEvent.invoke();
             input.on(Input.EventType.TOUCH_START, this.gameEnd, this);
+            PlayableReport.Report_CTA_Clicked();
         }
         // 游戏正式结束时调用
         PlayableSDK.download();

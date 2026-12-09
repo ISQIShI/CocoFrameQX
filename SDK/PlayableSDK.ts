@@ -1,22 +1,24 @@
 import { view } from 'cc';
 
 interface PlayableHost {
-    __PLATFORM?: string;
-    volumeSwitch?: boolean;
-    dapi?: { getAudioVolume?: () => number };
-    wx?: { notifyMiniProgramPlayableStatus: (status: { isEnd: boolean }) => void };
-    tt?: unknown;
-    setLoadingProgress?: (progress: number) => void;
-    GameConfs?: Record<string, unknown>;
-    xsd_playable?: { adapter(): void; gameReady(): void; install(): void; gameEnd(): void; onInteracted(): void; download(): void };
-    AnalyticsIns?: { onDisplay?(): void; onInstall?(type: string): void; trackCustomEvent?(name: string, params: Record<string, unknown>): void;
-        onShowEndCard?(result: string): void; onRetry?(): void };
+	__PLATFORM?: string;
+	volumeSwitch?: boolean;
+	dapi?: { getAudioVolume?: () => number };
+	wx?: { notifyMiniProgramPlayableStatus: (status: { isEnd: boolean }) => void };
+	tt?: unknown;
+	setLoadingProgress?: (progress: number) => void;
+	GameConfs?: Record<string, unknown>;
+	xsd_playable?: { adapter(): void; gameReady(): void; install(): void; gameEnd(): void; onInteracted(): void; download(): void };
+	AnalyticsIns?: {
+		onDisplay?(): void; onInstall?(type: string): void; trackCustomEvent?(name: string, params: Record<string, unknown>): void;
+		onShowEndCard?(result: string): void; onRetry?(): void
+	};
 }
 
 /** 平台权限是独立增益及暂停原因，不改玩家的主音量或 music/sfx 开关。 */
 export interface PlatformAudioTarget {
-    setPlatformVolume(volume: number): void;
-    setSuspended(reason: string, value: boolean): void;
+	setPlatformVolume(volume: number): void;
+	setSuspended(reason: string, value: boolean): void;
 }
 
 export enum PlatForm {
@@ -49,53 +51,53 @@ export enum PlatForm {
 export class PlayableSDK {
 
 	private static isFirstClick = false;
-    private static get host(): PlayableHost {
-        return typeof window === 'undefined' ? {} : window as unknown as PlayableHost;
-    }
+	private static get host(): PlayableHost {
+		return typeof window === 'undefined' ? {} : window as unknown as PlayableHost;
+	}
 
-    /**
-     * 保留现有渠道桥接：volumeSwitch、Ironsource dapi 百分比及 view.audioVolumeChange。
-     * 事件接受 boolean 开关或 0..1 数值；调用者在服务释放前解绑。
-     */
-    static bindAudio(target: PlatformAudioTarget): () => void {
-        let enabled = this.host.volumeSwitch !== false;
-        let platformVolume = this.readAudioVolume();
-        let disposed = false;
-        const apply = (): void => {
-            const gain = enabled ? platformVolume : 0;
-            target.setPlatformVolume(gain);
-            target.setSuspended('playable-sdk:muted', gain === 0);
-        };
-        const changed = (value: unknown): void => {
-            if (disposed) return;
-            if (typeof value === 'boolean') {
-                enabled = value;
-                platformVolume = this.readAudioVolume();
-            } else if (typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1) {
-                platformVolume = value;
-            } else return;
-            apply();
-        };
-        apply();
-        view.on('audioVolumeChange', changed);
-        return () => {
-            if (disposed) return;
-            disposed = true;
-            view.off('audioVolumeChange', changed);
-        };
-    }
+	/**
+	 * 保留现有渠道桥接：volumeSwitch、Ironsource dapi 百分比及 view.audioVolumeChange。
+	 * 事件接受 boolean 开关或 0..1 数值；调用者在服务释放前解绑。
+	 */
+	static bindAudio(target: PlatformAudioTarget): () => void {
+		let enabled = this.host.volumeSwitch !== false;
+		let platformVolume = this.readAudioVolume();
+		let disposed = false;
+		const apply = (): void => {
+			const gain = enabled ? platformVolume : 0;
+			target.setPlatformVolume(gain);
+			target.setSuspended('playable-sdk:muted', gain === 0);
+		};
+		const changed = (value: unknown): void => {
+			if (disposed) return;
+			if (typeof value === 'boolean') {
+				enabled = value;
+				platformVolume = this.readAudioVolume();
+			} else if (typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1) {
+				platformVolume = value;
+			} else return;
+			apply();
+		};
+		apply();
+		view.on('audioVolumeChange', changed);
+		return () => {
+			if (disposed) return;
+			disposed = true;
+			view.off('audioVolumeChange', changed);
+		};
+	}
 
-    private static readAudioVolume(): number {
-        if (this.platform !== PlatForm.Ironsource) return 1;
-        try {
-            const volume = this.host.dapi?.getAudioVolume?.();
-            return typeof volume === 'number' && Number.isFinite(volume)
-                ? Math.min(100, Math.max(0, volume)) / 100 : 1;
-        } catch (error) {
-            console.warn('[PlayableSDK] Cannot read platform audio volume', error);
-            return 1;
-        }
-    }
+	private static readAudioVolume(): number {
+		if (this.platform !== PlatForm.Ironsource) return 1;
+		try {
+			const volume = this.host.dapi?.getAudioVolume?.();
+			return typeof volume === 'number' && Number.isFinite(volume)
+				? Math.min(100, Math.max(0, volume)) / 100 : 1;
+		} catch (error) {
+			console.warn('[PlayableSDK] Cannot read platform audio volume', error);
+			return 1;
+		}
+	}
 
 	/**
 	 * 渠道/平台
@@ -118,8 +120,8 @@ export class PlayableSDK {
 	 * 隐藏加载进度
 	 */
 	static hideLoadingBar() {
-        this.host.setLoadingProgress?.(100);
-        this.host.AnalyticsIns?.onDisplay?.();
+		this.host.setLoadingProgress?.(100);
+		this.host.AnalyticsIns?.onDisplay?.();
 	}
 
 	/**
@@ -128,7 +130,7 @@ export class PlayableSDK {
 	 * @returns 
 	 */
 	static getGameConfs(key: string): unknown {
-        return this.host.GameConfs?.[key] ?? null;
+		return this.host.GameConfs?.[key] ?? null;
 	}
 
 	/**
@@ -146,7 +148,7 @@ export class PlayableSDK {
 			// 目前是30秒自动跳，没有主动跳转
 		}
 
-        this.host.AnalyticsIns?.onInstall?.(type);
+		this.host.AnalyticsIns?.onInstall?.(type);
 	}
 
 	/**
@@ -155,35 +157,35 @@ export class PlayableSDK {
 	 * @param params 事件参数，字典对象
 	 */
 	static trackCustomEvent(eventName: string, params: Record<string, unknown>) {
-        this.host.AnalyticsIns?.trackCustomEvent?.(eventName, params);
+		this.host.AnalyticsIns?.trackCustomEvent?.(eventName, params);
 	}
 	/**
 	 * 当游戏进入结束状态（如显示得分、结算界面等）时调用
 	 * @param result 本次游戏结果，通关win、通关失败lose
 	 */
 	static onShowEndCard(result = 'win') {
-        this.host.AnalyticsIns?.onShowEndCard?.(result);
+		this.host.AnalyticsIns?.onShowEndCard?.(result);
 	}
 	/**
 	 * 当玩家点击重新开始游戏时调用
 	 */
 	static onRetry() {
-        this.host.AnalyticsIns?.onRetry?.();
+		this.host.AnalyticsIns?.onRetry?.();
 	}
 	/////////////////////////////////////////////////////////////////
 
 
 	static adapter() {
-        this.host.xsd_playable?.adapter();
+		this.host.xsd_playable?.adapter();
 	}
 	static gameReady() {
-        this.host.xsd_playable?.gameReady();
+		this.host.xsd_playable?.gameReady();
 	}
 	static gameDownload() {
-        this.host.xsd_playable?.install();
+		this.host.xsd_playable?.install();
 	}
 	static gameEnd() {
-        this.host.xsd_playable?.gameEnd();
+		this.host.xsd_playable?.gameEnd();
 	}
 	static onInteracted() {
 		if (!this.isFirstClick) {

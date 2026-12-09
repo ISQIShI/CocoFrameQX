@@ -57,6 +57,8 @@ export class InternationalizationLabelConfig {
     ko: string = '';
     @property({ displayName: "猴语" })
     vi: string = '';
+    @property({ displayName: "荷兰语" })
+    nl: string = "";
 
 
     protected string_map: { [key: string]: string } = null;
@@ -92,6 +94,7 @@ export class InternationalizationLabelConfig {
         this.string_map['ar'] = this.ar;
         this.string_map['ko'] = this.ko;
         this.string_map['vi'] = this.vi;
+        this.string_map['nl'] = this.nl;
     }
 }
 
